@@ -1,0 +1,59 @@
+"""サンプルエージェント: ランダムにアクションを選択する。
+
+対戦テスト用に実装した。あなたのエージェントはここに書くのもOK。
+"""
+
+import os
+import random
+import sys
+
+# KaggleコンペのSDKを見えるようにするねら！
+# コンテナ内では/data/sample_submission/cg/にあるから、pathに追加するねら！
+_sdk_candidates = [
+    "/work/data/sample_submission/cg",
+    "/work/agents/sample",
+]
+for _p in _sdk_candidates:
+    if os.path.isdir(_p) and _p not in sys.path:
+        sys.path.insert(0, _p)
+
+from cg.api import Observation, to_observation_class
+
+
+def read_deck_csv() -> list[int]:
+    """Read deck.csv.
+
+    Returns:
+        list[int]: A list of card IDs in the deck.
+    """
+    base = "deck.csv"
+    if os.path.exists(base):
+        file_path = base
+    elif os.path.exists("/kaggle_simulations/agent/" + base):
+        file_path = "/kaggle_simulations/agent/" + base
+    elif os.path.exists("/work/agents/sample/" + base):
+        file_path = "/work/agents/sample/" + base
+    else:
+        raise FileNotFoundError(f"{base}が見つからないねら！")
+    with open(file_path, "r") as file:
+        csv = file.read().split("\n")
+    deck = []
+    for i in range(60):
+        deck.append(int(csv[i]))
+    return deck
+
+
+def agent(obs_dict: dict) -> list[int]:
+    """ランダムな選択を行うサンプルエージェント。
+
+    Each element in the returned list must be >= 0 and < len(obs.select.option).
+    The list length must be between obs.select.minCount and obs.select.maxCount (inclusive), with no duplicate elements.
+
+    Returns:
+        list[int]: A list of option index.
+    """
+    obs: Observation = to_observation_class(obs_dict)
+    if obs.select is None:
+        return read_deck_csv()
+
+    return random.sample(list(range(len(obs.select.option))), obs.select.maxCount)
